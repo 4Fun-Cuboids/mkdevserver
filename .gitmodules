@@ -1,0 +1,20 @@
+[submodule "mkbridge"]
+	path = mkbridge
+	url = ../mkbridge.git
+	branch = main
+[submodule "mkwarps"]
+	path = mkwarps
+	url = ../mkwarps.git
+	branch = main
+[submodule "mkexp"]
+	path = mkexp
+	url = ../mkexp.git
+	branch = main
+[submodule "mkmaint"]
+	path = mkmaint
+	url = ../mkmaint.git
+	branch = main
+[submodule "dchat2"]
+	path = dchat2
+	url = ../dchat2.git
+	branch = master

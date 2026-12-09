@@ -1,0 +1,61 @@
+PLUGINS := mkbridge mkwarps mkexp mkmaint dchat2
+SERVER_DIR := dev-server
+PLUGINS_DIR := $(SERVER_DIR)/plugins
+PAPER_JAR := $(SERVER_DIR)/paper.jar
+SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(PLUGINS_DIR)/DevAutoOp.jar
+SERVER_PID := $(SERVER_DIR)/server.pid
+WATCH_STAMP := $(SERVER_DIR)/.watch
+SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%=%/gradle.properties))
+
+.PHONY: server watch stop clean
+.SECONDEXPANSION:
+
+server: $(SERVER_PID)
+
+# Make decides what to rebuild; the loop only notices that something changed since the last attempt,
+# so a failed build waits for the next edit instead of retrying every second.
+watch: | $(SERVER_DIR)
+	@touch $(WATCH_STAMP)
+	-@$(MAKE) --no-print-directory server
+	@echo "Watching $(PLUGINS) (log: $(SERVER_DIR)/server.log)"
+	@while sleep 1; do \
+		if [ -n "$$(find $(SOURCES) -type f -newer $(WATCH_STAMP) | head -n 1)" ]; then \
+			touch $(WATCH_STAMP); \
+			$(MAKE) --no-print-directory server || true; \
+		fi; \
+	done
+
+$(SERVER_DIR) $(PLUGINS_DIR):
+	mkdir -p $@
+
+$(SERVER_DIR)/eula.txt: | $(SERVER_DIR)
+	echo "eula=true" > $@
+
+$(PAPER_JAR): | $(SERVER_DIR)
+	curl -fL -o $@ "$$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')"
+
+# The plugin jar is the newest versioned jar (DevAutoOp.jar has no version) Gradle left in build/libs.
+$(PLUGINS_DIR)/%.jar: $$(shell find $$*/src -type f) $$(wildcard $$*/*.gradle.kts $$*/gradle.properties) | $(PLUGINS_DIR)
+	cd $* && ./gradlew build
+	cp "$$(ls -t $*/build/libs/*-*.jar | head -n 1)" $@
+
+$(PLUGINS_DIR)/DevAutoOp.jar: $(shell find mkbridge/src/dev -type f) | $(PLUGINS_DIR)
+	cd mkbridge && ./gradlew devJar
+	cp mkbridge/build/libs/DevAutoOp.jar $@
+
+$(SERVER_PID): $(SERVER_JARS) | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
+	@$(MAKE) --no-print-directory stop
+	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\nop-permission-level=4\n" > $(SERVER_DIR)/server.properties
+	cd $(SERVER_DIR) && { java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 & echo $$! > server.pid; }
+
+stop:
+	@if [ -f $(SERVER_PID) ]; then \
+		pid=$$(cat $(SERVER_PID)); \
+		kill $$pid 2>/dev/null || true; \
+		while kill -0 $$pid 2>/dev/null; do sleep 0.5; done; \
+		rm -f $(SERVER_PID); \
+	fi
+
+clean: stop
+	for plugin in $(PLUGINS); do (cd $$plugin && ./gradlew clean); done
+	rm -f $(SERVER_JARS)
