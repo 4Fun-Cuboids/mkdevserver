@@ -43,10 +43,13 @@ $(PLUGINS_DIR)/DevAutoOp.jar: $(shell find mkbridge/src/dev -type f) | $(PLUGINS
 	cd mkbridge && ./gradlew devJar
 	cp mkbridge/build/libs/DevAutoOp.jar $@
 
-$(SERVER_PID): $(SERVER_JARS) | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
+$(SERVER_DIR)/start.sh: start.sh | $(SERVER_DIR)
+	cp $< $@
+
+$(SERVER_PID): $(SERVER_JARS) $(SERVER_DIR)/start.sh | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
 	@$(MAKE) --no-print-directory stop
 	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\nop-permission-level=4\n" > $(SERVER_DIR)/server.properties
-	cd $(SERVER_DIR) && { java -Xms1G -Xmx2G -jar paper.jar --nogui > server.log 2>&1 & echo $$! > server.pid; }
+	cd $(SERVER_DIR) && { ./start.sh & echo $$! > server.pid; }
 
 stop:
 	@if [ -f $(SERVER_PID) ]; then \
