@@ -7,10 +7,16 @@ SERVER_PID := $(SERVER_DIR)/server.pid
 WATCH_STAMP := $(SERVER_DIR)/.watch
 SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%=%/gradle.properties))
 
-.PHONY: server watch stop clean
+.PHONY: server watch update stop clean
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
+
+# Moves every plugin to the latest commit of its branch; the sub-make sees the new sources.
+update:
+	git pull
+	git submodule update --init --remote
+	@$(MAKE) --no-print-directory server
 
 # Make decides what to rebuild; the loop only notices that something changed since the last attempt,
 # so a failed build waits for the next edit instead of retrying every second.
