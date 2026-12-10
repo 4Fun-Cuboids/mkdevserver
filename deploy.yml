@@ -31,3 +31,6 @@
       ansible.builtin.unarchive:
         src: "{{ archive }}"
         dest: "{{ plugins_dir }}"
+        # Without this, logging in as root keeps the uploader's local user and group from the archive.
+        owner: "{{ plugins_owner }}"
+        group: "{{ plugins_group | default(plugins_owner) }}"
