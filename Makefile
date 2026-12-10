@@ -5,9 +5,10 @@ PAPER_JAR := $(SERVER_DIR)/paper.jar
 SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(PLUGINS_DIR)/DevAutoOp.jar
 SERVER_PID := $(SERVER_DIR)/server.pid
 WATCH_STAMP := $(SERVER_DIR)/.watch
+DIST_DIR := dist
 SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%=%/gradle.properties))
 
-.PHONY: server watch update stop clean
+.PHONY: server watch update dist stop clean
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
@@ -17,6 +18,18 @@ update:
 	git pull
 	git submodule update --init --remote
 	@$(MAKE) --no-print-directory server
+
+# Plugin jars without versions (and without DevAutoOp), so extracting the archive into the production
+# plugins directory overwrites the previous upload.
+dist: $(PLUGINS:%=$(PLUGINS_DIR)/%.jar)
+	mkdir -p $(DIST_DIR)/plugins
+	@names=; for plugin in $(PLUGINS); do \
+		jar=$$(ls -t $$plugin/build/libs/*-*.jar | head -n 1); \
+		name=$$(basename "$${jar%-*}").jar; \
+		cp "$$jar" $(DIST_DIR)/plugins/$$name; \
+		names="$$names $$name"; \
+	done; \
+	cd $(DIST_DIR)/plugins && tar -czf ../plugins.tar.gz $$names && echo "$(DIST_DIR)/plugins.tar.gz:$$names"
 
 # Make decides what to rebuild; the loop only notices that something changed since the last attempt,
 # so a failed build waits for the next edit instead of retrying every second.

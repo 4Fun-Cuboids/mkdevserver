@@ -9,6 +9,7 @@ git clone --recurse-submodules https://github.com/4fun-cuboids/mkdevserver
 make watch   # build everything, start the server, rebuild and restart on plugin source changes
 make server  # build what changed and (re)start the server once
 make update  # pull mkdevserver and the latest plugin commits, then rebuild and restart
+make dist    # build dist/plugins.tar.gz: versionless plugin jars to extract into the production plugins dir
 make stop
 ```
 
