@@ -1,0 +1,33 @@
+# Uploads dist/plugins.tar.gz (make dist) into plugins_dir on the production server.
+# The server picks the new jars up on its next restart.
+- name: Deploy plugins
+  hosts: production
+  vars:
+    archive: "{{ playbook_dir }}/dist/plugins.tar.gz"
+  tasks:
+    - name: Read jar names from the archive
+      ansible.builtin.command: tar -tzf {{ archive }}
+      delegate_to: localhost
+      run_once: true
+      changed_when: false
+      register: archive_jars
+
+    # A versioned jar left next to its versionless one makes Paper see the plugin twice.
+    - name: Find old versioned jars of the uploaded plugins
+      ansible.builtin.find:
+        paths: "{{ plugins_dir }}"
+        patterns: "{{ archive_jars.stdout_lines | map('regex_replace', '\\.jar$', '-*.jar') | list }}"
+      register: versioned_jars
+
+    - name: Remove old versioned jars
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ versioned_jars.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+    - name: Upload and unpack the plugins
+      ansible.builtin.unarchive:
+        src: "{{ archive }}"
+        dest: "{{ plugins_dir }}"

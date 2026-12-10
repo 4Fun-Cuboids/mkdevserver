@@ -8,7 +8,7 @@ WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
 SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%=%/gradle.properties))
 
-.PHONY: server watch update dist stop clean
+.PHONY: server watch update dist deploy stop clean
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
@@ -30,6 +30,9 @@ dist: $(PLUGINS:%=$(PLUGINS_DIR)/%.jar)
 		names="$$names $$name"; \
 	done; \
 	cd $(DIST_DIR)/plugins && tar -czf ../plugins.tar.gz $$names && echo "$(DIST_DIR)/plugins.tar.gz:$$names"
+
+deploy: dist
+	ansible-playbook -i inventory.ini deploy.yml
 
 # Make decides what to rebuild; the loop only notices that something changed since the last attempt,
 # so a failed build waits for the next edit instead of retrying every second.
