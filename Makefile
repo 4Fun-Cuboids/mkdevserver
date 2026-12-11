@@ -13,7 +13,7 @@ SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%
 
 server: $(SERVER_PID)
 
-# Everything the server needs, without starting it (the Docker image build runs this).
+# Everything the server needs, without starting it.
 build: $(SERVER_JARS) $(PAPER_JAR)
 
 # Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
@@ -68,7 +68,7 @@ $(PLUGINS_DIR)/%.jar: $$(shell find $$*/src -type f) $$(wildcard $$*/*.gradle.kt
 	cd $* && ./gradlew build
 	cp "$$(ls -t $*/build/libs/*-*.jar | head -n 1)" $@
 
-$(PLUGINS_DIR)/DevAutoOp.jar: $(shell find mkbridge/src/dev -type f) | $(PLUGINS_DIR)
+$(PLUGINS_DIR)/DevAutoOp.jar: $$(shell find mkbridge/src/dev -type f) | $(PLUGINS_DIR)
 	cd mkbridge && ./gradlew devJar
 	cp mkbridge/build/libs/DevAutoOp.jar $@
 

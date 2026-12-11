@@ -1,15 +1,43 @@
 # syntax=docker/dockerfile:1
-FROM eclipse-temurin:25-jdk AS build
+FROM eclipse-temurin:25-jdk AS base
 RUN apt-get update && apt-get install -y --no-install-recommends make curl jq && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-COPY . .
+ENV GRADLE_OPTS=-Dorg.gradle.daemon=false
+COPY Makefile ./
+
+# One stage per plugin, each seeing only its own sources, so a change rebuilds just that plugin's jar.
 # The cache mount keeps Gradle and its dependencies between image builds.
-RUN --mount=type=cache,target=/root/.gradle GRADLE_OPTS=-Dorg.gradle.daemon=false make build
+FROM base AS paper
+RUN make dev-server/paper.jar
+
+FROM base AS mkbridge
+COPY mkbridge/ mkbridge/
+RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkbridge.jar dev-server/plugins/DevAutoOp.jar
+
+FROM base AS mkwarps
+COPY mkwarps/ mkwarps/
+RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkwarps.jar
+
+FROM base AS mkexp
+COPY mkexp/ mkexp/
+RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkexp.jar
+
+FROM base AS mkmaint
+COPY mkmaint/ mkmaint/
+RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkmaint.jar
+
+FROM base AS dchat2
+COPY dchat2/ dchat2/
+RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/dchat2.jar
 
 FROM eclipse-temurin:25-jre
-COPY --from=build /src/dev-server/paper.jar /opt/mkdevserver/
-COPY --from=build /src/dev-server/plugins/ /opt/mkdevserver/plugins/
 COPY docker-start.sh /opt/mkdevserver/
+COPY --from=paper /src/dev-server/paper.jar /opt/mkdevserver/
+COPY --from=mkbridge /src/dev-server/plugins/ /opt/mkdevserver/plugins/
+COPY --from=mkwarps /src/dev-server/plugins/ /opt/mkdevserver/plugins/
+COPY --from=mkexp /src/dev-server/plugins/ /opt/mkdevserver/plugins/
+COPY --from=mkmaint /src/dev-server/plugins/ /opt/mkdevserver/plugins/
+COPY --from=dchat2 /src/dev-server/plugins/ /opt/mkdevserver/plugins/
 WORKDIR /server
 EXPOSE 25565
 ENTRYPOINT ["/opt/mkdevserver/docker-start.sh"]
