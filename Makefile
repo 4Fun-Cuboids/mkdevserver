@@ -8,10 +8,17 @@ WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
 SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%=%/gradle.properties))
 
-.PHONY: server watch update dist deploy stop clean
+.PHONY: server build docker watch update dist deploy stop clean
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
+
+# Everything the server needs, without starting it (the Docker image build runs this).
+build: $(SERVER_JARS) $(PAPER_JAR)
+
+# Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
+docker:
+	docker compose up -d --build
 
 # Moves every plugin to the latest commit of its branch; the sub-make sees the new sources.
 update:

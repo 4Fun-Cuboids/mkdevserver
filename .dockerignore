@@ -1,0 +1,10 @@
+.git
+dev-server/
+docker-server/
+dist/
+inventory.ini
+*/build/
+*/.gradle/
+*/.kotlin/
+dchat2/run/
+dchat2/run-folia/
