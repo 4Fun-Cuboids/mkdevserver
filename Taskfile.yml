@@ -33,6 +33,11 @@ tasks:
     cmds:
       - docker compose up -d --build
 
+  # Restarts the Docker server on the same image, like after `task deploy` changed its configs.
+  docker-restart:
+    cmds:
+      - docker compose restart
+
   # Tools the other tasks need on macOS, besides Task, Docker and JDK 25 (Ansible's unpacking needs GNU tar).
   deps-macos:
     cmds:

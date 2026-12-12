@@ -14,6 +14,7 @@ task deploy  # task dist, then deploy it with Ansible into persistent/plugins/ (
 task stop
 task docker  # build the Docker image from the current checkout and (re)start it with Compose
 task docker-build  # only build the Docker image, without (re)starting it (also plain `task`)
+task docker-restart  # restart the Docker server without rebuilding, e.g. after task deploy
 ```
 
 The server runs in the background in `dev-server/` (offline mode, everyone joining gets op and Creative), logging to `dev-server/server.log`.
