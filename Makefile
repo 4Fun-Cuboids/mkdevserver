@@ -10,7 +10,7 @@ WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
 SOURCES := $(wildcard plugins/*/src plugins/*/*.gradle.kts plugins/*/gradle.properties)
 
-.PHONY: server build docker FORCE watch update dist deploy stop clean
+.PHONY: server build docker FORCE watch update dist deploy stop clean nuke
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
@@ -92,3 +92,10 @@ stop:
 clean: stop
 	for plugin in $(PLUGINS); do (cd plugins/$$plugin && ./gradlew clean); done
 	rm -f $(SERVER_JARS)
+
+# Stops everything and deletes every untracked file here and in the plugins, server data and worlds included.
+# Only inventory.ini survives.
+nuke: stop
+	docker compose down --rmi local 2>/dev/null || true
+	git clean -dffx -e inventory.ini
+	git submodule foreach --quiet git clean -dffx
