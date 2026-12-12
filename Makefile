@@ -6,7 +6,7 @@ SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(PLUGINS_DIR)/DevAutoOp.jar
 SERVER_PID := $(SERVER_DIR)/server.pid
 WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
-SOURCES := $(PLUGINS:%=%/src) $(wildcard $(PLUGINS:%=%/*.gradle.kts) $(PLUGINS:%=%/gradle.properties))
+SOURCES := $(PLUGINS:%=plugins/%/src) $(wildcard $(PLUGINS:%=plugins/%/*.gradle.kts) $(PLUGINS:%=plugins/%/gradle.properties))
 
 .PHONY: server build docker watch update dist deploy stop clean
 .SECONDEXPANSION:
@@ -31,7 +31,7 @@ update:
 dist: $(PLUGINS:%=$(PLUGINS_DIR)/%.jar)
 	mkdir -p $(DIST_DIR)/plugins
 	@names=; for plugin in $(PLUGINS); do \
-		jar=$$(ls -t $$plugin/build/libs/*-*.jar | head -n 1); \
+		jar=$$(ls -t plugins/$$plugin/build/libs/*-*.jar | head -n 1); \
 		name=$$(basename "$${jar%-*}").jar; \
 		cp "$$jar" $(DIST_DIR)/plugins/$$name; \
 		names="$$names $$name"; \
@@ -64,13 +64,13 @@ $(PAPER_JAR): | $(SERVER_DIR)
 	curl -fL -o $@ "$$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')"
 
 # The plugin jar is the newest versioned jar (DevAutoOp.jar has no version) Gradle left in build/libs.
-$(PLUGINS_DIR)/%.jar: $$(shell find $$*/src -type f) $$(wildcard $$*/*.gradle.kts $$*/gradle.properties) | $(PLUGINS_DIR)
-	cd $* && ./gradlew build
-	cp "$$(ls -t $*/build/libs/*-*.jar | head -n 1)" $@
+$(PLUGINS_DIR)/%.jar: $$(shell find plugins/$$*/src -type f) $$(wildcard plugins/$$*/*.gradle.kts plugins/$$*/gradle.properties) | $(PLUGINS_DIR)
+	cd plugins/$* && ./gradlew build
+	cp "$$(ls -t plugins/$*/build/libs/*-*.jar | head -n 1)" $@
 
-$(PLUGINS_DIR)/DevAutoOp.jar: $$(shell find mkbridge/src/dev -type f) | $(PLUGINS_DIR)
-	cd mkbridge && ./gradlew devJar
-	cp mkbridge/build/libs/DevAutoOp.jar $@
+$(PLUGINS_DIR)/DevAutoOp.jar: $$(shell find plugins/mkbridge/src/dev -type f) | $(PLUGINS_DIR)
+	cd plugins/mkbridge && ./gradlew devJar
+	cp plugins/mkbridge/build/libs/DevAutoOp.jar $@
 
 $(SERVER_DIR)/start.sh: start.sh | $(SERVER_DIR)
 	cp $< $@
@@ -89,5 +89,5 @@ stop:
 	fi
 
 clean: stop
-	for plugin in $(PLUGINS); do (cd $$plugin && ./gradlew clean); done
+	for plugin in $(PLUGINS); do (cd plugins/$$plugin && ./gradlew clean); done
 	rm -f $(SERVER_JARS)

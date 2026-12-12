@@ -3,8 +3,8 @@ dev-server/
 docker-server/
 dist/
 inventory.ini
-*/build/
-*/.gradle/
-*/.kotlin/
-dchat2/run/
-dchat2/run-folia/
+plugins/*/build/
+plugins/*/.gradle/
+plugins/*/.kotlin/
+plugins/dchat2/run/
+plugins/dchat2/run-folia/

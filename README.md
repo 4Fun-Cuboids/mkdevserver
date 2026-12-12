@@ -1,6 +1,6 @@
 # MkDevServer
 
-PaperMC 26.3 development server running all Cuboids plugins (MkBridge, MkWarps, MkExp, MkMaint, dChat) from git submodules.
+PaperMC 26.3 development server running all Cuboids plugins (MkBridge, MkWarps, MkExp, MkMaint, dChat) from the git submodules in `plugins/`.
 
 Requires JDK 25 (`java` on `PATH`), `make`, `curl`, and `jq`.
 

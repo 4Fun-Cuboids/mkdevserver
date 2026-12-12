@@ -11,23 +11,23 @@ FROM base AS paper
 RUN make dev-server/paper.jar
 
 FROM base AS mkbridge
-COPY mkbridge/ mkbridge/
+COPY plugins/mkbridge/ plugins/mkbridge/
 RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkbridge.jar dev-server/plugins/DevAutoOp.jar
 
 FROM base AS mkwarps
-COPY mkwarps/ mkwarps/
+COPY plugins/mkwarps/ plugins/mkwarps/
 RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkwarps.jar
 
 FROM base AS mkexp
-COPY mkexp/ mkexp/
+COPY plugins/mkexp/ plugins/mkexp/
 RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkexp.jar
 
 FROM base AS mkmaint
-COPY mkmaint/ mkmaint/
+COPY plugins/mkmaint/ plugins/mkmaint/
 RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkmaint.jar
 
 FROM base AS dchat2
-COPY dchat2/ dchat2/
+COPY plugins/dchat2/ plugins/dchat2/
 RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/dchat2.jar
 
 FROM eclipse-temurin:25-jre
