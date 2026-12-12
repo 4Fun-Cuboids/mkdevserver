@@ -10,7 +10,7 @@ task watch   # build everything, start the server, rebuild and restart on plugin
 task server  # build what changed and (re)start the server once
 task update  # pull mkdevserver and the latest plugin commits, then rebuild and restart
 task dist    # build dist/plugins.tar.gz: versionless plugin jars to extract into the production plugins dir
-task deploy  # task dist, then upload it to production with Ansible
+task deploy  # task dist, then deploy it with Ansible into persistent/plugins/ (INVENTORY=production for the server)
 task stop
 task docker  # build the Docker image from the current checkout and (re)start it with Compose
 task docker-build  # only build the Docker image, without (re)starting it (also plain `task`)
@@ -24,4 +24,9 @@ Add `RELEASE=1` (like `task docker RELEASE=1`) to leave out MkDevUtils. To switc
 
 A new plugin also needs its own stage in the `Dockerfile`. Paper is downloaded again only when the `Taskfile.yml` changes (or with `docker compose build --no-cache`).
 
-`task deploy` needs Ansible and an `inventory.ini` (copy `inventory.example.ini`). It removes versioned jars of the uploaded plugins (like `MkBridge-1.1.0.jar`) from `plugins_dir`, then unpacks the archive there. The new jars load on the next restart. It also uploads `configs/<Plugin>/` into `plugins_dir/<Plugin>/`, filling `.j2` templates from `secrets.yml`, which is encrypted with Ansible Vault: create it once with `ansible-vault create secrets.yml` (with `discord_token: ...`), edit it with `ansible-vault edit secrets.yml`, and put its password in `.env` as `VAULT_PASSWORD=...` (not tracked) for `task deploy`.
+`task deploy` needs Ansible. It deploys into `persistent/plugins/` for the Docker server, or with `INVENTORY=production` to the hosts in `inventories/production/hosts.ini`. It removes versioned jars of the uploaded plugins (like `MkBridge-1.1.0.jar`) from `plugins_dir`, then unpacks the archive there. The new jars load on the next restart. It also uploads `configs/<Plugin>/` into `plugins_dir/<Plugin>/`, filling `.j2` templates from the `secrets.yml` next to the inventory's `hosts.ini`, encrypted with Ansible Vault with the password from `VAULT_PASSWORD` in `.env` (not tracked). Create one per inventory, each with its own `discord_token: ...`:
+
+```sh
+set -a; . ./.env; set +a
+ansible-vault create --vault-password-file vault-password.sh inventories/local/secrets.yml
+```

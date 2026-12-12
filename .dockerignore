@@ -2,7 +2,6 @@
 dev-server/
 persistent/
 dist/
-inventory.ini
 plugins/*/build/
 plugins/*/.gradle/
 plugins/*/.kotlin/

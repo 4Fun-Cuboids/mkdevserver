@@ -116,10 +116,11 @@ tasks:
           cp "$jar" dist/plugins/$(basename "${jar%-*}").jar
       - cd dist/plugins && tar -czf ../plugins.tar.gz * && echo "dist/plugins.tar.gz:" *
 
+  # Into persistent/plugins/ for the Docker server; `task deploy INVENTORY=production` deploys to production.
   deploy:
     deps: [dist]
     cmds:
-      - ansible-playbook -i inventory.ini --vault-password-file vault-password.sh deploy.yml
+      - ansible-playbook -i inventories/{{.INVENTORY | default "local"}}/hosts.ini --vault-password-file vault-password.sh deploy.yml
 
   # Stops the server, whether it runs locally or in Docker.
   # /bin/kill, since the kill of Task's built-in shell only knows its own jobs.
@@ -143,10 +144,10 @@ tasks:
       - rm -f {{.PLUGINS_DIR}}/*.jar
 
   # Stops everything and deletes every untracked file here and in the plugins, server data and worlds included.
-  # Only inventory.ini survives.
+  # Only .env survives.
   nuke:
     deps: [stop]
     cmds:
       - docker compose down --rmi local 2>/dev/null || true
-      - git clean -dffx -e inventory.ini
+      - git clean -dffx -e .env
       - git submodule foreach --quiet git clean -dffx
