@@ -1,4 +1,5 @@
-PLUGINS := mkbridge mkwarps mkexp mkmaint dchat2
+# Every directory in plugins/ (the git submodules) is a plugin.
+PLUGINS := $(notdir $(wildcard plugins/*))
 SERVER_DIR := dev-server
 PLUGINS_DIR := $(SERVER_DIR)/plugins
 PAPER_JAR := $(SERVER_DIR)/paper.jar
