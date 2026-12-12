@@ -8,6 +8,8 @@ SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(if $(RELEASE),,$(DEV_PLUGINS:
 SERVER_PID := $(SERVER_DIR)/server.pid
 WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
+# Tags the Docker image; -dirty marks uncommitted changes, plugin submodules included.
+VERSION := $(shell git describe --always --dirty)
 SOURCES := $(wildcard plugins/*/src plugins/*/*.gradle.kts plugins/*/gradle.properties)
 
 .PHONY: server build docker docker-build FORCE watch update dist deploy stop clean nuke
@@ -15,7 +17,7 @@ SOURCES := $(wildcard plugins/*/src plugins/*/*.gradle.kts plugins/*/gradle.prop
 
 # Only rebuilds the image; the running server keeps going until the next `make docker`.
 docker-build:
-	TARGET=$(if $(RELEASE),release,dev) docker compose build
+	TARGET=$(if $(RELEASE),release,dev) VERSION=$(VERSION) docker compose build
 
 server: $(SERVER_PID)
 
@@ -24,7 +26,7 @@ build: $(SERVER_JARS) $(PAPER_JAR)
 
 # Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
 docker:
-	TARGET=$(if $(RELEASE),release,dev) docker compose up -d --build
+	TARGET=$(if $(RELEASE),release,dev) VERSION=$(VERSION) docker compose up -d --build
 
 # Moves every plugin to the latest commit of its branch; the sub-make sees the new sources.
 update:

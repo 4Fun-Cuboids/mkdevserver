@@ -1,5 +1,6 @@
 services:
   server:
+    image: cuboids:${TARGET:-dev}-${VERSION:-local}
     build:
       context: .
       target: ${TARGET:-dev}
