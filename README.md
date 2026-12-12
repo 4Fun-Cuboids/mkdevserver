@@ -20,7 +20,7 @@ The server runs in the background in `dev-server/` (offline mode, everyone joini
 
 Add `RELEASE=1` (like `task docker RELEASE=1`) to leave out MkDevUtils. To switch a running local dev server to release, `task stop` first.
 
-`task docker` runs the server in a container instead (needs only Docker): the image build runs the Taskfile, one stage per plugin, so rebuilding the image picks up the checked-out plugin versions and rebuilds only the plugins that changed (`git submodule update --remote` first for the latest ones). The server data lives in `docker-server/` and survives rebuilds; the jars and `server.properties` come from the image on every start. `/restart` stops the server and Compose starts it again. Logs: `docker compose logs -f`; console: `docker compose attach server` (detach with Ctrl+P Ctrl+Q); stop: `docker compose down`.
+`task docker` runs the server in a container instead (needs only Docker): the image build runs the Taskfile, one stage per plugin, so rebuilding the image picks up the checked-out plugin versions and rebuilds only the plugins that changed (`git submodule update --remote` first for the latest ones). Only the world lives on the host, in `persistent/world/`, and survives rebuilds; everything else, plugin data included, starts fresh with each new container. `/restart` stops the server and Compose starts it again. Logs: `docker compose logs -f`; console: `docker compose attach server` (detach with Ctrl+P Ctrl+Q); stop: `docker compose down`.
 
 A new plugin also needs its own stage in the `Dockerfile`. Paper is downloaded again only when the `Taskfile.yml` changes (or with `docker compose build --no-cache`).
 

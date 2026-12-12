@@ -6,8 +6,9 @@ services:
       target: ${TARGET:-dev}
     ports:
       - "25565:25565"
+    # Only the world persists (Paper keeps every dimension in it); the rest is rebuilt with the container.
     volumes:
-      - ./docker-server:/server
+      - ./persistent/world:/server/world
     restart: unless-stopped
     # Time for Paper to save the worlds on `docker compose down`.
     stop_grace_period: 1m

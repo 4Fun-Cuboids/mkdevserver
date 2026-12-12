@@ -1,5 +1,5 @@
 dev-server/
 dist/
 inventory.ini
-docker-server/
+persistent/
 .task/

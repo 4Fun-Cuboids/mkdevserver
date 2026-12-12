@@ -1,6 +1,6 @@
 .git
 dev-server/
-docker-server/
+persistent/
 dist/
 inventory.ini
 plugins/*/build/
