@@ -33,10 +33,12 @@ tasks:
     cmds:
       - docker compose up -d --build
 
-  # Restarts the Docker server on the same image, like after `task deploy` changed its configs.
+  # Restarts the Docker server on the same image (or starts it if it isn't running), like after `task deploy`
+  # changed its configs. A fresh container is fine: everything that persists is bound from persistent/.
   docker-restart:
+    env: *version
     cmds:
-      - docker compose restart
+      - docker compose up -d --force-recreate
 
   # Tools the other tasks need on macOS, besides Task, Docker and JDK 25 (Ansible's unpacking needs GNU tar).
   deps-macos:
