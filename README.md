@@ -13,7 +13,7 @@ make dist    # build dist/plugins.tar.gz: versionless plugin jars to extract int
 make deploy  # make dist, then upload it to production with Ansible
 make stop
 make docker  # build the Docker image from the current checkout and (re)start it with Compose
-make docker-build  # only build the Docker image, without (re)starting it
+make docker-build  # only build the Docker image, without (re)starting it (also plain `make`)
 ```
 
 The server runs in the background in `dev-server/` (offline mode, everyone joining gets op and Creative), logging to `dev-server/server.log`.

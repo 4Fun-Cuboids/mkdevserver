@@ -13,6 +13,10 @@ SOURCES := $(wildcard plugins/*/src plugins/*/*.gradle.kts plugins/*/gradle.prop
 .PHONY: server build docker docker-build FORCE watch update dist deploy stop clean nuke
 .SECONDEXPANSION:
 
+# Only rebuilds the image; the running server keeps going until the next `make docker`.
+docker-build:
+	TARGET=$(if $(RELEASE),release,dev) docker compose build
+
 server: $(SERVER_PID)
 
 # Everything the server needs, without starting it.
@@ -21,10 +25,6 @@ build: $(SERVER_JARS) $(PAPER_JAR)
 # Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
 docker:
 	TARGET=$(if $(RELEASE),release,dev) docker compose up -d --build
-
-# Only rebuilds the image; the running server keeps going until the next `make docker`.
-docker-build:
-	TARGET=$(if $(RELEASE),release,dev) docker compose build
 
 # Moves every plugin to the latest commit of its branch; the sub-make sees the new sources.
 update:
