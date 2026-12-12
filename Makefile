@@ -81,7 +81,9 @@ $(SERVER_PID): $(SERVER_JARS) $(SERVER_DIR)/start.sh | $(SERVER_DIR)/eula.txt $(
 	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\nop-permission-level=4\n" > $(SERVER_DIR)/server.properties
 	cd $(SERVER_DIR) && { ./start.sh & echo $$! > server.pid; }
 
+# Stops the server, whether it runs locally or in Docker.
 stop:
+	@docker compose down 2>/dev/null || true
 	@if [ -f $(SERVER_PID) ]; then \
 		pid=$$(cat $(SERVER_PID)); \
 		kill $$pid 2>/dev/null || true; \
