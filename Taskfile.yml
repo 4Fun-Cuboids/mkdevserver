@@ -33,6 +33,11 @@ tasks:
     cmds:
       - docker compose up -d --build
 
+  # Tools the other tasks need on macOS, besides Task, Docker and JDK 25 (Ansible's unpacking needs GNU tar).
+  deps-macos:
+    cmds:
+      - brew install ansible gnu-tar jq
+
   # Everything the server needs, without starting it.
   build:
     deps: [jars, paper]

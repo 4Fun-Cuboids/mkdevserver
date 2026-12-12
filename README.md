@@ -2,7 +2,7 @@
 
 PaperMC 26.3 development server running all Cuboids plugins (MkBridge, MkWarps, MkExp, MkMaint, dChat, and MkDevUtils for the dev server) from the git submodules in `plugins/`.
 
-Requires JDK 25 (`java` on `PATH`), [Task](https://taskfile.dev), `make`, `curl`, and `jq`.
+Requires JDK 25 (`java` on `PATH`), [Task](https://taskfile.dev), `make`, `curl`, and `jq`. On macOS, `task deps-macos` installs the rest with Homebrew.
 
 ```sh
 git clone --recurse-submodules https://github.com/4fun-cuboids/mkdevserver
