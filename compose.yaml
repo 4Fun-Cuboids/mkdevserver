@@ -2,8 +2,7 @@ services:
   server:
     build:
       context: .
-      args:
-        - RELEASE
+      target: ${TARGET:-dev}
     ports:
       - "25565:25565"
     volumes:

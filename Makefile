@@ -1,17 +1,16 @@
-# Every directory in plugins/ (the git submodules) is a plugin.
-PLUGINS := $(notdir $(wildcard plugins/*))
+PLUGINS := mkbridge mkwarps mkexp mkmaint dchat2
+# Only for the dev server (op and Creative for everyone joining): RELEASE=1 and `make dist` leave it out.
+DEV_PLUGINS := mkdevutils
 SERVER_DIR := dev-server
 PLUGINS_DIR := $(SERVER_DIR)/plugins
 PAPER_JAR := $(SERVER_DIR)/paper.jar
-# DevAutoOp (op and Creative for everyone joining) is built from MkBridge's sources; RELEASE=1 leaves it out.
-DEV_JARS := $(if $(RELEASE),,$(if $(filter mkbridge,$(PLUGINS)),$(PLUGINS_DIR)/DevAutoOp.jar))
-SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(DEV_JARS)
+SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(if $(RELEASE),,$(DEV_PLUGINS:%=$(PLUGINS_DIR)/%.jar))
 SERVER_PID := $(SERVER_DIR)/server.pid
 WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
-SOURCES := $(PLUGINS:%=plugins/%/src) $(wildcard $(PLUGINS:%=plugins/%/*.gradle.kts) $(PLUGINS:%=plugins/%/gradle.properties))
+SOURCES := $(wildcard plugins/*/src plugins/*/*.gradle.kts plugins/*/gradle.properties)
 
-.PHONY: server build jars docker watch update dist deploy stop clean
+.PHONY: server build docker FORCE watch update dist deploy stop clean
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
@@ -19,11 +18,9 @@ server: $(SERVER_PID)
 # Everything the server needs, without starting it.
 build: $(SERVER_JARS) $(PAPER_JAR)
 
-jars: $(SERVER_JARS)
-
 # Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
 docker:
-	RELEASE=$(RELEASE) docker compose up -d --build
+	TARGET=$(if $(RELEASE),release,dev) docker compose up -d --build
 
 # Moves every plugin to the latest commit of its branch; the sub-make sees the new sources.
 update:
@@ -31,7 +28,7 @@ update:
 	git submodule update --init --remote
 	@$(MAKE) --no-print-directory server
 
-# Plugin jars without versions (and without DevAutoOp), so extracting the archive into the production
+# Plugin jars without versions (and without MkDevUtils), so extracting the archive into the production
 # plugins directory overwrites the previous upload.
 dist: $(PLUGINS:%=$(PLUGINS_DIR)/%.jar)
 	mkdir -p $(DIST_DIR)/plugins
@@ -68,21 +65,17 @@ $(SERVER_DIR)/eula.txt: | $(SERVER_DIR)
 $(PAPER_JAR): | $(SERVER_DIR)
 	curl -fL -o $@ "$$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')"
 
-# The plugin jar is the newest versioned jar (DevAutoOp.jar has no version) Gradle left in build/libs.
-$(PLUGINS_DIR)/%.jar: $$(shell find plugins/$$*/src -type f) $$(wildcard plugins/$$*/*.gradle.kts plugins/$$*/gradle.properties) | $(PLUGINS_DIR)
-	cd plugins/$* && ./gradlew build
-	cp "$$(ls -t plugins/$*/build/libs/*-*.jar | head -n 1)" $@
-
-$(PLUGINS_DIR)/DevAutoOp.jar: $$(shell find plugins/mkbridge/src/dev -type f) | $(PLUGINS_DIR)
-	cd plugins/mkbridge && ./gradlew devJar
-	cp plugins/mkbridge/build/libs/DevAutoOp.jar $@
+# Each plugin's own Makefile knows its sources and copies its jar to SERVER_PLUGIN only when it was rebuilt,
+# so asking it every time restarts the server only after real changes.
+$(PLUGINS_DIR)/%.jar: FORCE | $(PLUGINS_DIR)
+	@$(MAKE) --no-print-directory -C plugins/$* SERVER_PLUGIN=$(abspath $@) $(abspath $@)
 
 $(SERVER_DIR)/start.sh: start.sh | $(SERVER_DIR)
 	cp $< $@
 
 $(SERVER_PID): $(SERVER_JARS) $(SERVER_DIR)/start.sh | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
 	@$(MAKE) --no-print-directory stop
-	$(if $(RELEASE),rm -f $(PLUGINS_DIR)/DevAutoOp.jar)
+	$(if $(RELEASE),rm -f $(PLUGINS_DIR)/mkdevutils.jar)
 	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\nop-permission-level=4\n" > $(SERVER_DIR)/server.properties
 	cd $(SERVER_DIR) && { ./start.sh & echo $$! > server.pid; }
 

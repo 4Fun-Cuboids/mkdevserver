@@ -18,3 +18,7 @@
 	path = plugins/dchat2
 	url = ../dchat2.git
 	branch = master
+[submodule "mkdevutils"]
+	path = plugins/mkdevutils
+	url = ../mkdevutils.git
+	branch = main

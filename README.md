@@ -1,6 +1,6 @@
 # MkDevServer
 
-PaperMC 26.3 development server running all Cuboids plugins (MkBridge, MkWarps, MkExp, MkMaint, dChat) from the git submodules in `plugins/`.
+PaperMC 26.3 development server running all Cuboids plugins (MkBridge, MkWarps, MkExp, MkMaint, dChat, and MkDevUtils for the dev server) from the git submodules in `plugins/`.
 
 Requires JDK 25 (`java` on `PATH`), `make`, `curl`, and `jq`.
 
@@ -17,7 +17,7 @@ make docker  # build the Docker image from the current checkout and (re)start it
 
 The server runs in the background in `dev-server/` (offline mode, everyone joining gets op and Creative), logging to `dev-server/server.log`.
 
-Add `RELEASE=1` (like `make docker RELEASE=1`) to leave out DevAutoOp. To switch a running local dev server to release, `make stop` first.
+Add `RELEASE=1` (like `make docker RELEASE=1`) to leave out MkDevUtils. To switch a running local dev server to release, `make stop` first.
 
 `make docker` runs the server in a container instead (needs only Docker): the image build runs the Makefile, one stage per plugin, so rebuilding the image picks up the checked-out plugin versions and rebuilds only the plugins that changed (`git submodule update --remote` first for the latest ones). The server data lives in `docker-server/` and survives rebuilds; the jars and `server.properties` come from the image on every start. `/restart` stops the server and Compose starts it again. Logs: `docker compose logs -f`; console: `docker compose attach server` (detach with Ctrl+P Ctrl+Q); stop: `docker compose down`.
 
