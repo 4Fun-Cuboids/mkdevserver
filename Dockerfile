@@ -3,6 +3,9 @@ FROM eclipse-temurin:25-jdk AS base
 RUN apt-get update && apt-get install -y --no-install-recommends make curl jq && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 ENV GRADLE_OPTS=-Dorg.gradle.daemon=false
+# The Makefile reads RELEASE from the environment.
+ARG RELEASE
+ENV RELEASE=$RELEASE
 COPY Makefile ./
 
 # One stage per plugin, each seeing only its own sources, so a change rebuilds just that plugin's jar.
@@ -12,23 +15,23 @@ RUN make dev-server/paper.jar
 
 FROM base AS mkbridge
 COPY plugins/mkbridge/ plugins/mkbridge/
-RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkbridge.jar dev-server/plugins/DevAutoOp.jar
+RUN --mount=type=cache,target=/root/.gradle make jars
 
 FROM base AS mkwarps
 COPY plugins/mkwarps/ plugins/mkwarps/
-RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkwarps.jar
+RUN --mount=type=cache,target=/root/.gradle make jars
 
 FROM base AS mkexp
 COPY plugins/mkexp/ plugins/mkexp/
-RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkexp.jar
+RUN --mount=type=cache,target=/root/.gradle make jars
 
 FROM base AS mkmaint
 COPY plugins/mkmaint/ plugins/mkmaint/
-RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/mkmaint.jar
+RUN --mount=type=cache,target=/root/.gradle make jars
 
 FROM base AS dchat2
 COPY plugins/dchat2/ plugins/dchat2/
-RUN --mount=type=cache,target=/root/.gradle make dev-server/plugins/dchat2.jar
+RUN --mount=type=cache,target=/root/.gradle make jars
 
 FROM eclipse-temurin:25-jre
 COPY docker-start.sh /opt/mkdevserver/

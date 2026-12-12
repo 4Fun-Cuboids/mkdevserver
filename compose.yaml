@@ -1,6 +1,9 @@
 services:
   server:
-    build: .
+    build:
+      context: .
+      args:
+        - RELEASE
     ports:
       - "25565:25565"
     volumes:

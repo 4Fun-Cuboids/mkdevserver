@@ -3,13 +3,15 @@ PLUGINS := $(notdir $(wildcard plugins/*))
 SERVER_DIR := dev-server
 PLUGINS_DIR := $(SERVER_DIR)/plugins
 PAPER_JAR := $(SERVER_DIR)/paper.jar
-SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(PLUGINS_DIR)/DevAutoOp.jar
+# DevAutoOp (op and Creative for everyone joining) is built from MkBridge's sources; RELEASE=1 leaves it out.
+DEV_JARS := $(if $(RELEASE),,$(if $(filter mkbridge,$(PLUGINS)),$(PLUGINS_DIR)/DevAutoOp.jar))
+SERVER_JARS := $(PLUGINS:%=$(PLUGINS_DIR)/%.jar) $(DEV_JARS)
 SERVER_PID := $(SERVER_DIR)/server.pid
 WATCH_STAMP := $(SERVER_DIR)/.watch
 DIST_DIR := dist
 SOURCES := $(PLUGINS:%=plugins/%/src) $(wildcard $(PLUGINS:%=plugins/%/*.gradle.kts) $(PLUGINS:%=plugins/%/gradle.properties))
 
-.PHONY: server build docker watch update dist deploy stop clean
+.PHONY: server build jars docker watch update dist deploy stop clean
 .SECONDEXPANSION:
 
 server: $(SERVER_PID)
@@ -17,9 +19,11 @@ server: $(SERVER_PID)
 # Everything the server needs, without starting it.
 build: $(SERVER_JARS) $(PAPER_JAR)
 
+jars: $(SERVER_JARS)
+
 # Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
 docker:
-	docker compose up -d --build
+	RELEASE=$(RELEASE) docker compose up -d --build
 
 # Moves every plugin to the latest commit of its branch; the sub-make sees the new sources.
 update:
@@ -78,6 +82,7 @@ $(SERVER_DIR)/start.sh: start.sh | $(SERVER_DIR)
 
 $(SERVER_PID): $(SERVER_JARS) $(SERVER_DIR)/start.sh | $(SERVER_DIR)/eula.txt $(PAPER_JAR)
 	@$(MAKE) --no-print-directory stop
+	$(if $(RELEASE),rm -f $(PLUGINS_DIR)/DevAutoOp.jar)
 	printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\nop-permission-level=4\n" > $(SERVER_DIR)/server.properties
 	cd $(SERVER_DIR) && { ./start.sh & echo $$! > server.pid; }
 
