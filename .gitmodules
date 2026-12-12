@@ -22,3 +22,7 @@
 	path = plugins/mkdevutils
 	url = ../mkdevutils.git
 	branch = main
+[submodule "agentrules"]
+	path = agentrules
+	url = ../agentrules.git
+	branch = main
