@@ -1,0 +1,149 @@
+version: '3'
+
+vars:
+  PLUGINS: [mkbridge, mkwarps, mkexp, mkmaint, dchat2]
+  # Only for the dev server (op and Creative for everyone joining): RELEASE=1 and `task dist` leave it out.
+  DEV_PLUGINS: [mkdevutils]
+  SERVER_DIR: dev-server
+  PLUGINS_DIR: dev-server/plugins
+
+# For docker compose: the image's target stage and tag.
+env:
+  TARGET: '{{if .RELEASE}}release{{else}}dev{{end}}'
+
+tasks:
+  default:
+    deps: [docker-build]
+
+  # Only rebuilds the image; the running server keeps going until the next `task docker`.
+  docker-build:
+    env: &version
+      # Tags the Docker image; -dirty marks uncommitted changes, plugin submodules included.
+      VERSION:
+        sh: git describe --always --dirty
+    cmds:
+      - docker compose build
+
+  # Rebuilds the image from the current checkout and recreates the container; the world stays in docker-server/.
+  docker:
+    env: *version
+    cmds:
+      - docker compose up -d --build
+
+  # Everything the server needs, without starting it.
+  build:
+    deps: [jars, paper]
+
+  server:
+    deps: [build]
+    sources:
+      - '{{.PLUGINS_DIR}}/*.jar'
+      - start.sh
+    generates:
+      - '{{.SERVER_DIR}}/server.pid'
+    cmds:
+      - task: stop
+      - cmd: rm -f {{.PLUGINS_DIR}}/mkdevutils.jar
+        if: '[ -n "{{.RELEASE}}" ]'
+      - cp start.sh {{.SERVER_DIR}}/start.sh
+      - echo "eula=true" > {{.SERVER_DIR}}/eula.txt
+      - printf "online-mode=false\nwhite-list=false\nenforce-whitelist=false\nop-permission-level=4\n" > {{.SERVER_DIR}}/server.properties
+      # A real sh, since Task's built-in shell would stop the server when Task exits.
+      - cd {{.SERVER_DIR}} && sh -c './start.sh & echo $! > server.pid'
+
+  # Rebuilds and restarts the server whenever a plugin's sources change. Task stops a running command on any
+  # change it sees, so it must not see the build output, and runs `server` as its own process to watch only these.
+  watch:
+    watch: true
+    method: none
+    sources:
+      - plugins/*/src/**/*
+      - plugins/*/*.gradle.kts
+      - plugins/*/gradle.properties
+      - exclude: plugins/*/build/**
+      - exclude: plugins/*/.gradle/**
+    cmds:
+      - '{{.TASK_EXE}} server'
+
+  # Moves every plugin to the latest commit of its branch.
+  update:
+    cmds:
+      - git pull
+      - git submodule update --init --remote
+      - task: server
+
+  jars:
+    cmds:
+      - for:
+          var: PLUGINS
+        task: jar
+        vars: {PLUGIN: '{{.ITEM}}'}
+      - for:
+          var: DEV_PLUGINS
+        task: jar
+        vars: {PLUGIN: '{{.ITEM}}'}
+        if: '[ -z "{{.RELEASE}}" ]'
+
+  # Each plugin's own Makefile knows its sources and copies its jar to SERVER_PLUGIN only when it was rebuilt,
+  # so asking it every time restarts the server only after real changes.
+  jar:
+    requires: {vars: [PLUGIN]}
+    cmds:
+      - mkdir -p {{.PLUGINS_DIR}}
+      - make --no-print-directory -C plugins/{{.PLUGIN}} SERVER_PLUGIN={{.ROOT_DIR}}/{{.PLUGINS_DIR}}/{{.PLUGIN}}.jar {{.ROOT_DIR}}/{{.PLUGINS_DIR}}/{{.PLUGIN}}.jar
+
+  paper:
+    status:
+      - test -f {{.SERVER_DIR}}/paper.jar
+    cmds:
+      - mkdir -p {{.SERVER_DIR}}
+      - curl -fL -o {{.SERVER_DIR}}/paper.jar "$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')"
+
+  # Plugin jars without versions (and without MkDevUtils), so extracting the archive into the production
+  # plugins directory overwrites the previous upload.
+  dist:
+    cmds:
+      - task: jars
+        vars: {RELEASE: '1'}
+      - mkdir -p dist/plugins
+      - for:
+          var: PLUGINS
+        cmd: |
+          jar=$(ls -t plugins/{{.ITEM}}/build/libs/*-*.jar | head -n 1)
+          cp "$jar" dist/plugins/$(basename "${jar%-*}").jar
+      - cd dist/plugins && tar -czf ../plugins.tar.gz * && echo "dist/plugins.tar.gz:" *
+
+  deploy:
+    deps: [dist]
+    cmds:
+      - ansible-playbook -i inventory.ini deploy.yml
+
+  # Stops the server, whether it runs locally or in Docker.
+  # /bin/kill, since the kill of Task's built-in shell only knows its own jobs.
+  stop:
+    cmds:
+      - docker compose down 2>/dev/null || true
+      - |
+        if [ -f {{.SERVER_DIR}}/server.pid ]; then
+          pid=$(cat {{.SERVER_DIR}}/server.pid)
+          /bin/kill $pid 2>/dev/null || true
+          while /bin/kill -0 $pid 2>/dev/null; do sleep 0.5; done
+          rm -f {{.SERVER_DIR}}/server.pid
+        fi
+
+  clean:
+    deps: [stop]
+    cmds:
+      - for:
+          var: PLUGINS
+        cmd: cd plugins/{{.ITEM}} && ./gradlew clean
+      - rm -f {{.PLUGINS_DIR}}/*.jar
+
+  # Stops everything and deletes every untracked file here and in the plugins, server data and worlds included.
+  # Only inventory.ini survives.
+  nuke:
+    deps: [stop]
+    cmds:
+      - docker compose down --rmi local 2>/dev/null || true
+      - git clean -dffx -e inventory.ini
+      - git submodule foreach --quiet git clean -dffx
