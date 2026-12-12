@@ -27,6 +27,5 @@ A new plugin also needs its own stage in the `Dockerfile`. Paper is downloaded a
 `task deploy` needs Ansible. It deploys into `persistent/plugins/` for the Docker server, or with `INVENTORY=production` to the hosts in `inventories/production/hosts.ini`. It removes versioned jars of the uploaded plugins (like `MkBridge-1.1.0.jar`) from `plugins_dir`, then unpacks the archive there. The new jars load on the next restart. It also uploads `configs/<Plugin>/` into `plugins_dir/<Plugin>/`, filling `.j2` templates from the `secrets.yml` next to the inventory's `hosts.ini`, encrypted with Ansible Vault with the password from `VAULT_PASSWORD` in `.env` (not tracked). Create one per inventory, each with its own `discord_token: ...`:
 
 ```sh
-set -a; . ./.env; set +a
-ansible-vault create --vault-password-file vault-password.sh inventories/local/secrets.yml
+ansible-vault create inventories/local/secrets.yml   # asks for the password: the one in .env
 ```
