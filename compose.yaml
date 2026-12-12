@@ -6,9 +6,15 @@ services:
       target: ${TARGET:-dev}
     ports:
       - "25565:25565"
-    # Only the world persists (Paper keeps every dimension in it); the rest is rebuilt with the container.
+    # Only the world and the plugins' folders persist (Paper keeps every dimension in the world); the rest,
+    # plugin jars included, comes fresh with each container.
     volumes:
       - ./persistent/world:/server/world
+      - ./persistent/plugins/MkBridge:/server/plugins/MkBridge
+      - ./persistent/plugins/MkWarps:/server/plugins/MkWarps
+      - ./persistent/plugins/MkExp:/server/plugins/MkExp
+      - ./persistent/plugins/MkMaint:/server/plugins/MkMaint
+      - ./persistent/plugins/dChat:/server/plugins/dChat
     restart: unless-stopped
     # Time for Paper to save the worlds on `docker compose down`.
     stop_grace_period: 1m

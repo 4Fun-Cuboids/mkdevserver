@@ -24,7 +24,7 @@ tasks:
     cmds:
       - docker compose build
 
-  # Rebuilds the image from the current checkout and recreates the container; the world stays in persistent/world/.
+  # Rebuilds the image from the current checkout and recreates the container; the world and plugin folders stay in persistent/.
   docker:
     env: *version
     cmds:
