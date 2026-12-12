@@ -24,4 +24,4 @@ Add `RELEASE=1` (like `task docker RELEASE=1`) to leave out MkDevUtils. To switc
 
 A new plugin also needs its own stage in the `Dockerfile`. Paper is downloaded again only when the `Taskfile.yml` changes (or with `docker compose build --no-cache`).
 
-`task deploy` needs Ansible and an `inventory.ini` (copy `inventory.example.ini`). It removes versioned jars of the uploaded plugins (like `MkBridge-1.1.0.jar`) from `plugins_dir`, then unpacks the archive there. The new jars load on the next restart.
+`task deploy` needs Ansible and an `inventory.ini` (copy `inventory.example.ini`). It removes versioned jars of the uploaded plugins (like `MkBridge-1.1.0.jar`) from `plugins_dir`, then unpacks the archive there. The new jars load on the next restart. It also uploads `configs/<Plugin>/` into `plugins_dir/<Plugin>/`, filling `.j2` templates from `secrets.yml`, which is encrypted with Ansible Vault: create it once with `ansible-vault create secrets.yml` (with `discord_token: ...`), edit it with `ansible-vault edit secrets.yml`, and put its password in `.env` as `VAULT_PASSWORD=...` (not tracked) for `task deploy`.

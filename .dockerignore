@@ -8,3 +8,4 @@ plugins/*/.gradle/
 plugins/*/.kotlin/
 plugins/dchat2/run/
 plugins/dchat2/run-folia/
+.env

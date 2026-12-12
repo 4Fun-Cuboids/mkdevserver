@@ -1,9 +1,12 @@
-# Uploads dist/plugins.tar.gz (make dist) into plugins_dir on the production server.
+# Uploads dist/plugins.tar.gz (task dist) and configs/ into plugins_dir on the production server.
 # The server picks the new jars up on its next restart.
 - name: Deploy plugins
   hosts: production
   vars:
     archive: "{{ playbook_dir }}/dist/plugins.tar.gz"
+  # Encrypted with Ansible Vault (discord_token and other secrets for configs/).
+  vars_files:
+    - secrets.yml
   tasks:
     - name: Read jar names from the archive
       ansible.builtin.command: tar -tzf {{ archive }}
@@ -34,3 +37,31 @@
         # Without this, logging in as root keeps the uploader's local user and group from the archive.
         owner: "{{ plugins_owner }}"
         group: "{{ plugins_group | default(plugins_owner) }}"
+
+    # configs/<Plugin>/<file>[.j2] becomes <Plugin>/<file> in plugins_dir, rendered with the inventory's
+    # variables (like discord_token), so secrets stay out of the repo.
+    - name: Find the plugin configs
+      ansible.builtin.find:
+        paths: "{{ playbook_dir }}/configs"
+        recurse: true
+      delegate_to: localhost
+      run_once: true
+      register: configs
+
+    - name: Create the plugin config folders
+      ansible.builtin.file:
+        path: "{{ plugins_dir }}/{{ item }}"
+        state: directory
+        owner: "{{ plugins_owner }}"
+        group: "{{ plugins_group | default(plugins_owner) }}"
+      loop: "{{ configs.files | map(attribute='path') | map('relpath', playbook_dir ~ '/configs') | map('dirname') | unique }}"
+
+    - name: Upload the plugin configs
+      ansible.builtin.template:
+        src: "{{ item.path }}"
+        dest: "{{ plugins_dir }}/{{ item.path | relpath(playbook_dir ~ '/configs') | regex_replace('\\.j2$', '') }}"
+        owner: "{{ plugins_owner }}"
+        group: "{{ plugins_group | default(plugins_owner) }}"
+      loop: "{{ configs.files }}"
+      loop_control:
+        label: "{{ item.path | relpath(playbook_dir ~ '/configs') }}"

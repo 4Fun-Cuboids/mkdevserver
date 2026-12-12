@@ -3,3 +3,4 @@ dist/
 inventory.ini
 persistent/
 .task/
+.env

@@ -7,6 +7,9 @@ vars:
   SERVER_DIR: dev-server
   PLUGINS_DIR: dev-server/plugins
 
+# VAULT_PASSWORD for `task deploy`, kept out of git.
+dotenv: ['.env']
+
 # For docker compose: the image's target stage and tag.
 env:
   TARGET: '{{if .RELEASE}}release{{else}}dev{{end}}'
@@ -116,7 +119,7 @@ tasks:
   deploy:
     deps: [dist]
     cmds:
-      - ansible-playbook -i inventory.ini deploy.yml
+      - ansible-playbook -i inventory.ini --vault-password-file vault-password.sh deploy.yml
 
   # Stops the server, whether it runs locally or in Docker.
   # /bin/kill, since the kill of Task's built-in shell only knows its own jobs.
